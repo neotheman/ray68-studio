@@ -1,0 +1,8 @@
+/target
+# Local build settings (machine-specific paths)
+/.cargo/
+# Built binary: published on the Releases page instead
+*.exe
+*.pdb
+# Personal saved layer configs
+/library-backup/
