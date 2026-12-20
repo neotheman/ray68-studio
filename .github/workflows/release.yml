@@ -41,9 +41,10 @@ jobs:
           Copy-Item install.ps1, "RAY68 Studio.ico", README.md, LICENSE $zip
           Compress-Archive -Path "$zip/*" -DestinationPath "dist/$zip.zip"
           Push-Location dist
-          Get-ChildItem -File | ForEach-Object {
+          $lines = Get-ChildItem -File | ForEach-Object {
             "{0}  {1}" -f (Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower(), $_.Name
-          } | Out-File SHA256SUMS.txt -Encoding ascii
+          }
+          $lines | Out-File SHA256SUMS.txt -Encoding ascii
           Get-Content SHA256SUMS.txt
           Pop-Location
 
