@@ -1,5 +1,9 @@
 # RAY68 Studio
 
+[![VirusTotal: 0/69](https://img.shields.io/badge/VirusTotal-0%2F69%20clean-brightgreen)](https://www.virustotal.com/gui/file/7888479fe19827800929fa1eae47832e3b2586c8fb3caf4aa9c29cf0161fad24)
+[![Build: GitHub Actions](https://img.shields.io/badge/built%20by-GitHub%20Actions-blue)](https://github.com/neotheman/ray68-studio/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey)](LICENSE)
+
 A fast, native Windows app for the Akko RAY68 magnetic (Hall effect) keyboard, as an alternative to the Akko web driver. The focus is **Snap Keys (SOCD)** for counter-strafing, plus Rapid Trigger, remapping and lighting. It's written in Rust (egui + hidapi) and talks to the keyboard directly over USB HID. No browser, account or internet connection is needed.
 
 ![RAY68 Studio, Snap Keys page](screenshot.jpg)
@@ -7,13 +11,28 @@ A fast, native Windows app for the Akko RAY68 magnetic (Hall effect) keyboard, a
 > Unofficial. This project is not affiliated with or endorsed by Akko. It was tested on one RAY68 with firmware 1283. Use it at your own risk, and save your layers to the Library before making big changes.
 
 ## Install
-1. Download `RAY68 Studio.exe` from the Releases page, or build it yourself (see Development).
-2. Run it. To also get a desktop shortcut and an install in `%LOCALAPPDATA%\Programs`, put the exe next to `install.ps1` and run:
+1. Download `RAY68-Studio.exe` from [Releases](https://github.com/neotheman/ray68-studio/releases/latest), or build it yourself (see Development).
+2. Run it. Or, for an install in `%LOCALAPPDATA%\Programs` with a desktop shortcut, download the `.zip`, extract it and run:
    ```powershell
    powershell -ExecutionPolicy Bypass -File .\install.ps1
    ```
 
 Close the Akko web driver first, because only one program should talk to the keyboard at a time.
+
+Windows SmartScreen may warn about an unknown publisher the first time, because the exe isn't code-signed (a certificate costs money every year). Click **More info → Run anyway**, after checking the download as described below.
+
+## Is it safe?
+No antivirus scan can prove that a program is 100% safe. What this project does instead is make everything checkable:
+
+- **Open source.** Every line is in this repository, under the MIT license. The app is about 6,000 lines of Rust.
+- **Clean on VirusTotal.** The v0.1.0 exe was scanned by 69 antivirus engines and **none of them flagged it**: [VirusTotal report](https://www.virustotal.com/gui/file/7888479fe19827800929fa1eae47832e3b2586c8fb3caf4aa9c29cf0161fad24) ([screenshot](docs/virustotal-v0.1.0.jpg)).
+- **Built by GitHub, not on someone's PC.** Release files are built by [GitHub Actions](.github/workflows/release.yml) straight from the tagged source, after the tests pass. Each one carries a signed build attestation, so you can check that your download came from this code and wasn't changed:
+  ```powershell
+  gh attestation verify RAY68-Studio.exe --repo neotheman/ray68-studio
+  ```
+- **Matching hashes.** The SHA-256 of every release file is in `SHA256SUMS.txt` on the release page. Check yours with `Get-FileHash RAY68-Studio.exe`. v0.1.0: `7888479fe19827800929fa1eae47832e3b2586c8fb3caf4aa9c29cf0161fad24`.
+- **No internet.** The app has no networking code and doesn't link any network library. It has no telemetry, no updater and no account.
+- **What it touches.** It talks only to USB devices with Akko's IDs (VID `3151`, PID `5029`/`5030`) on their vendor config interface. It stores files only in `%APPDATA%\RAY68 Studio`. No admin rights, drivers or background services are needed.
 
 ## What it does
 - **Snap Keys (SOCD)**, the first page: click two keys to pair them. Each pair gets its own color and an animated link on the keyboard. There are one-click pairs (A↔D, W↔S, ←↔→), a "Copy pairs to all layers" button, and a live "Try it" panel that shows both keys' travel while you hold them.
