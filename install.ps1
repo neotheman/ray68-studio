@@ -7,6 +7,7 @@ $dest = Join-Path $env:LOCALAPPDATA 'Programs\RAY68 Studio'
 New-Item -ItemType Directory -Force -Path $dest | Out-Null
 $exe = Join-Path $dest 'RAY68 Studio.exe'
 $src = Join-Path $here 'RAY68 Studio.exe'
+if (-not (Test-Path $src)) { $src = Join-Path $here 'RAY68-Studio.exe' }
 if (-not (Test-Path $src)) { $src = Join-Path $here 'target\release\ray68-studio.exe' }
 if (-not (Test-Path $src)) { throw 'Download RAY68 Studio.exe from the Releases page, or run: cargo build --release' }
 Copy-Item $src $exe -Force

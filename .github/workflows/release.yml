@@ -1,0 +1,78 @@
+name: Release
+
+# Builds the Windows exe on GitHub's servers from the tagged source, so anyone can
+# check that the download was built from this code (see "Is it safe?" in the README).
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write      # create the release
+  id-token: write      # sign the build attestation
+  attestations: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Test
+        run: cargo test --locked
+
+      - name: Build
+        shell: pwsh
+        run: |
+          # Keep build-machine paths out of the exe.
+          $env:RUSTFLAGS = "--remap-path-prefix=$env:GITHUB_WORKSPACE=src --remap-path-prefix=$env:USERPROFILE\.cargo=cargo"
+          cargo build --release --locked
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $v = "${{ github.ref_name }}"
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item target/release/ray68-studio.exe dist/RAY68-Studio.exe
+          $zip = "RAY68-Studio-$v-windows"
+          New-Item -ItemType Directory $zip | Out-Null
+          Copy-Item target/release/ray68-studio.exe "$zip/RAY68 Studio.exe"
+          Copy-Item install.ps1, "RAY68 Studio.ico", README.md, LICENSE $zip
+          Compress-Archive -Path "$zip/*" -DestinationPath "dist/$zip.zip"
+          Push-Location dist
+          Get-ChildItem -File | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Out-File SHA256SUMS.txt -Encoding ascii
+          Get-Content SHA256SUMS.txt
+          Pop-Location
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/RAY68-Studio.exe
+            dist/*.zip
+
+      - name: Create release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $sums = Get-Content dist/SHA256SUMS.txt -Raw
+          $notes = @"
+          Built by GitHub Actions from tag ${{ github.ref_name }} (commit ${{ github.sha }}).
+
+          - **RAY68-Studio.exe**: the app. Just run it.
+          - **RAY68-Studio-${{ github.ref_name }}-windows.zip**: the app plus ``install.ps1``, which installs it and adds a desktop shortcut.
+
+          SHA-256:
+          ``````
+          $sums
+          ``````
+          Check that this file was built from this repository:
+          ``````
+          gh attestation verify RAY68-Studio.exe --repo ${{ github.repository }}
+          ``````
+          "@
+          gh release create "${{ github.ref_name }}" dist/* --title "RAY68 Studio ${{ github.ref_name }}" --notes $notes
